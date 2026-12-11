@@ -169,41 +169,123 @@
 
   /* ── hero background video: fade in when it actually plays, fall back to the still ── */
   var heroVideo = document.getElementById('heroVideo');
+  var heroToggle = document.getElementById('heroVideoToggle');
   if (heroVideo) {
     var heroMedia = heroVideo.parentElement;
+    var heroRevealed = false;
+    var heroGesturesOn = false;
     var dropVideo = function () {
       if (heroMedia) heroMedia.classList.remove('has-video');
+      if (heroToggle && heroToggle.parentNode) heroToggle.parentNode.removeChild(heroToggle);
+      heroToggle = null;
       if (heroVideo.parentNode) heroVideo.parentNode.removeChild(heroVideo);
     };
     if (reduce) {
       dropVideo();
     } else {
-      var revealed = false;
-      var revealVideo = function () {
-        if (revealed) return;
-        revealed = true;
-        heroVideo.classList.add('is-playing');
-        if (heroMedia) heroMedia.classList.add('has-video');
+      /* Phones refuse to autoplay a video the page keeps invisible, and they
+         refuse outright in Low Power Mode or inside some in-app browsers, so:
+         show the poster frame first, then ask for playback, then fall back to
+         the first touch/scroll and to a visible play/pause control. */
+      heroVideo.muted = true;
+      heroVideo.defaultMuted = true;
+      heroVideo.volume = 0;
+
+      var setToggle = function (playing) {
+        if (!heroToggle) return;
+        if (playing) { heroToggle.classList.add('is-playing'); }
+        else { heroToggle.classList.remove('is-playing'); }
+        heroToggle.setAttribute('aria-pressed', playing ? 'true' : 'false');
+        heroToggle.setAttribute('aria-label', playing ? 'Pause background video' : 'Play background video');
       };
+
+      var showPoster = function () {
+        if (!heroVideo.parentNode) return;
+        heroVideo.classList.add('is-visible');
+        if (heroMedia) heroMedia.classList.add('has-video');
+        if (heroToggle) heroToggle.hidden = false;
+      };
+
+      var stopGestures = function () {
+        if (!heroGesturesOn) return;
+        heroGesturesOn = false;
+        ['pointerdown', 'touchstart', 'mousedown', 'keydown', 'wheel', 'scroll'].forEach(function (type) {
+          document.removeEventListener(type, onGesture, true);
+        });
+      };
+
+      var revealVideo = function () {
+        if (heroRevealed || !heroVideo.parentNode) return;
+        heroRevealed = true;
+        showPoster();
+        heroVideo.classList.add('is-playing');
+        stopGestures();
+        setToggle(!heroVideo.paused);
+      };
+
+      var tryPlay = function () {
+        var attempt;
+        try { attempt = heroVideo.play(); } catch (err) { attempt = null; }
+        if (attempt && typeof attempt.catch === 'function') {
+          attempt.catch(function () {
+            /* autoplay refused: the poster frame stays, the control starts it */
+            if (heroToggle) heroToggle.classList.add('is-nudge');
+            setToggle(false);
+          });
+        }
+      };
+
+      var onGesture = function (ev) {
+        if (heroToggle && ev && ev.target && heroToggle.contains(ev.target)) return;
+        if (!heroVideo.parentNode) { stopGestures(); return; }
+        if (!heroVideo.paused) { stopGestures(); return; }
+        tryPlay();
+      };
+
+      var startGestures = function () {
+        if (heroGesturesOn) return;
+        heroGesturesOn = true;
+        ['pointerdown', 'touchstart', 'mousedown', 'keydown', 'wheel', 'scroll'].forEach(function (type) {
+          document.addEventListener(type, onGesture, { passive: true, capture: true });
+        });
+      };
+
       heroVideo.addEventListener('playing', revealVideo);
-      heroVideo.addEventListener('timeupdate', function () {
-        if (heroVideo.currentTime > 0.05) revealVideo();
-      });
+      heroVideo.addEventListener('pause', function () { setToggle(false); });
+      heroVideo.addEventListener('loadedmetadata', showPoster);
       heroVideo.addEventListener('loadeddata', function () {
-        if (!heroVideo.paused) revealVideo();
+        showPoster();
+        if (!heroVideo.paused && heroVideo.currentTime > 0.05) revealVideo();
       });
       heroVideo.addEventListener('error', dropVideo);
-      var playAttempt = heroVideo.play();
-      /* some browsers autoplay without ever firing 'playing': poll the clock instead */
+
+      if (heroToggle) {
+        heroToggle.addEventListener('click', function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          heroToggle.classList.remove('is-nudge');
+          if (heroVideo.paused) { tryPlay(); }
+          else { heroVideo.pause(); }
+        });
+      }
+
+      /* the poster is a frame of the clip, so a still hero still matches */
+      var posterProbe = new Image();
+      posterProbe.onload = showPoster;
+      posterProbe.onerror = showPoster;
+      posterProbe.src = heroVideo.getAttribute('poster') || '';
+      setTimeout(showPoster, 400);
+
+      startGestures();
+      tryPlay();
+
+      /* some browsers autoplay without ever firing 'playing': poll the clock */
       var heroTries = 0;
       var heroPoll = setInterval(function () {
         heroTries += 1;
-        if (revealed || heroTries > 40) { clearInterval(heroPoll); return; }
+        if (heroRevealed || heroTries > 40 || !heroVideo.parentNode) { clearInterval(heroPoll); return; }
         if (!heroVideo.paused && heroVideo.currentTime > 0.05) { revealVideo(); clearInterval(heroPoll); }
       }, 150);
-      if (playAttempt && typeof playAttempt.catch === 'function') {
-        playAttempt.catch(function () { /* autoplay refused: the poster stays until a gesture */ });
-      }
     }
   }
 
