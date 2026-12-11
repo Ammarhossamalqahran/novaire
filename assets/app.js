@@ -215,12 +215,13 @@
       };
 
       var revealVideo = function () {
-        if (heroRevealed || !heroVideo.parentNode) return;
-        heroRevealed = true;
+        if (!heroVideo.parentNode) return;
         showPoster();
         heroVideo.classList.add('is-playing');
-        stopGestures();
         setToggle(!heroVideo.paused);
+        if (heroRevealed) return;
+        heroRevealed = true;
+        stopGestures();
       };
 
       var tryPlay = function () {
@@ -251,6 +252,7 @@
       };
 
       heroVideo.addEventListener('playing', revealVideo);
+      heroVideo.addEventListener('play', function () { setToggle(true); });
       heroVideo.addEventListener('pause', function () { setToggle(false); });
       heroVideo.addEventListener('loadedmetadata', showPoster);
       heroVideo.addEventListener('loadeddata', function () {
