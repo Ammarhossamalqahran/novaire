@@ -167,6 +167,29 @@
     }
   }
 
+  /* ── hero background video: fade in when it actually plays, fall back to the still ── */
+  var heroVideo = document.getElementById('heroVideo');
+  if (heroVideo) {
+    var heroMedia = heroVideo.parentElement;
+    var dropVideo = function () {
+      if (heroMedia) heroMedia.classList.remove('has-video');
+      if (heroVideo.parentNode) heroVideo.parentNode.removeChild(heroVideo);
+    };
+    if (reduce) {
+      dropVideo();
+    } else {
+      heroVideo.addEventListener('playing', function () {
+        heroVideo.classList.add('is-playing');
+        if (heroMedia) heroMedia.classList.add('has-video');
+      });
+      heroVideo.addEventListener('error', dropVideo);
+      var playAttempt = heroVideo.play();
+      if (playAttempt && typeof playAttempt.catch === 'function') {
+        playAttempt.catch(function () { /* autoplay refused: the poster stays until a gesture */ });
+      }
+    }
+  }
+
   /* ── anchor scrolling that accounts for the fixed header ── */
   document.querySelectorAll('a[href^="#"]').forEach(function (link) {
     link.addEventListener('click', function (e) {
