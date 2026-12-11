@@ -178,12 +178,29 @@
     if (reduce) {
       dropVideo();
     } else {
-      heroVideo.addEventListener('playing', function () {
+      var revealed = false;
+      var revealVideo = function () {
+        if (revealed) return;
+        revealed = true;
         heroVideo.classList.add('is-playing');
         if (heroMedia) heroMedia.classList.add('has-video');
+      };
+      heroVideo.addEventListener('playing', revealVideo);
+      heroVideo.addEventListener('timeupdate', function () {
+        if (heroVideo.currentTime > 0.05) revealVideo();
+      });
+      heroVideo.addEventListener('loadeddata', function () {
+        if (!heroVideo.paused) revealVideo();
       });
       heroVideo.addEventListener('error', dropVideo);
       var playAttempt = heroVideo.play();
+      /* some browsers autoplay without ever firing 'playing': poll the clock instead */
+      var heroTries = 0;
+      var heroPoll = setInterval(function () {
+        heroTries += 1;
+        if (revealed || heroTries > 40) { clearInterval(heroPoll); return; }
+        if (!heroVideo.paused && heroVideo.currentTime > 0.05) { revealVideo(); clearInterval(heroPoll); }
+      }, 150);
       if (playAttempt && typeof playAttempt.catch === 'function') {
         playAttempt.catch(function () { /* autoplay refused: the poster stays until a gesture */ });
       }
