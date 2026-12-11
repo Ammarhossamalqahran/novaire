@@ -1,0 +1,183 @@
+/* NOVAIRE — interaction layer: nav state, scroll reveal, parallax, counters, menu, form */
+(function () {
+  'use strict';
+
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var nav = document.getElementById('nav');
+  var toggle = document.getElementById('navToggle');
+  var menu = document.getElementById('mobileMenu');
+  var year = document.getElementById('year');
+  if (year) year.textContent = new Date().getFullYear();
+
+  /* ── nav: solid after the hero, active section tracking ── */
+  var sections = ['home', 'about', 'projects', 'why', 'contact']
+    .map(function (id) { return document.getElementById(id); })
+    .filter(Boolean);
+  var navLinks = Array.prototype.slice.call(document.querySelectorAll('[data-nav]'));
+
+  function setActive(id) {
+    navLinks.forEach(function (a) {
+      a.classList.toggle('is-active', a.getAttribute('data-nav') === id);
+    });
+  }
+
+  function onScroll() {
+    var y = window.scrollY || window.pageYOffset;
+    if (nav) nav.classList.toggle('is-solid', y > window.innerHeight * 0.55);
+
+    var mid = y + window.innerHeight * 0.35;
+    var current = sections[0];
+    sections.forEach(function (s) { if (s.offsetTop <= mid) current = s; });
+    if (current) setActive(current.id);
+
+    parallax(y);
+  }
+
+  /* ── parallax on the hero and showcase images ─────────── */
+  var layers = Array.prototype.slice.call(document.querySelectorAll('[data-parallax]'));
+  function parallax(y) {
+    if (reduce) return;
+    layers.forEach(function (layer) {
+      var box = layer.parentElement.getBoundingClientRect();
+      if (box.bottom < -200 || box.top > window.innerHeight + 200) return;
+      var depth = parseFloat(layer.getAttribute('data-parallax')) || 0.12;
+      var offset = (box.top + box.height / 2 - window.innerHeight / 2) * depth;
+      layer.style.transform = 'translate3d(0,' + offset.toFixed(1) + 'px,0)';
+    });
+  }
+
+  var ticking = false;
+  function requestScroll() {
+    if (ticking) return;
+    ticking = true;
+    window.requestAnimationFrame(function () { onScroll(); ticking = false; });
+  }
+  window.addEventListener('scroll', requestScroll, { passive: true });
+  window.addEventListener('resize', requestScroll);
+  onScroll();
+
+  /* ── reveal on scroll ─────────────────────────────────── */
+  var reveals = Array.prototype.slice.call(document.querySelectorAll('[data-reveal]'));
+  if ('IntersectionObserver' in window && !reduce) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        var el = entry.target;
+        var siblings = el.parentElement ? Array.prototype.slice.call(el.parentElement.children) : [];
+        var i = Math.max(0, siblings.indexOf(el));
+        el.style.transitionDelay = Math.min(i * 90, 360) + 'ms';
+        el.classList.add('is-in');
+        io.unobserve(el);
+      });
+    }, { rootMargin: '0px 0px -12% 0px', threshold: 0.15 });
+    reveals.forEach(function (el) { io.observe(el); });
+  } else {
+    reveals.forEach(function (el) { el.classList.add('is-in'); });
+  }
+
+  /* ── stat counters ────────────────────────────────────── */
+  var counters = Array.prototype.slice.call(document.querySelectorAll('[data-count]'));
+  function runCounter(el) {
+    var target = parseInt(el.getAttribute('data-count'), 10);
+    var suffix = el.getAttribute('data-suffix') || '';
+    if (reduce) { el.textContent = target + suffix; return; }
+    var start = null, dur = 1400;
+    function step(ts) {
+      if (start === null) start = ts;
+      var p = Math.min((ts - start) / dur, 1);
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.textContent = Math.round(target * eased) + suffix;
+      if (p < 1) window.requestAnimationFrame(step);
+    }
+    window.requestAnimationFrame(step);
+  }
+  if ('IntersectionObserver' in window) {
+    var co = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        runCounter(entry.target);
+        co.unobserve(entry.target);
+      });
+    }, { threshold: 0.6 });
+    counters.forEach(function (el) { co.observe(el); });
+  }
+
+  /* ── mobile menu ──────────────────────────────────────── */
+  function closeMenu() {
+    document.body.classList.remove('menu-open');
+    if (toggle) { toggle.setAttribute('aria-expanded', 'false'); toggle.setAttribute('aria-label', 'Open menu'); }
+    if (menu) menu.setAttribute('aria-hidden', 'true');
+  }
+  if (toggle && menu) {
+    toggle.addEventListener('click', function () {
+      var open = !document.body.classList.contains('menu-open');
+      document.body.classList.toggle('menu-open', open);
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      menu.setAttribute('aria-hidden', open ? 'false' : 'true');
+    });
+    menu.querySelectorAll('a').forEach(function (a) { a.addEventListener('click', closeMenu); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeMenu(); });
+  }
+
+  /* ── contact form: inline validation + confirmation (no backend) ── */
+  var form = document.getElementById('contactForm');
+  var note = document.getElementById('formNote');
+  if (form) {
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = form.querySelector('#name');
+      var email = form.querySelector('#email');
+      var ok = true;
+
+      [name, email].forEach(function (input) {
+        var field = input.closest('.field');
+        var valid = input === email
+          ? /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(input.value.trim())
+          : input.value.trim().length > 1;
+        field.classList.toggle('is-error', !valid);
+        if (!valid) ok = false;
+      });
+
+      if (!ok) {
+        note.textContent = 'Please add your name and a valid email.';
+        note.classList.add('is-on', 'is-err');
+        return;
+      }
+      note.classList.remove('is-err');
+      note.textContent = 'Thank you — your message is ready. This demo form has no server connected yet.';
+      note.classList.add('is-on');
+      form.reset();
+      form.querySelectorAll('.field').forEach(function (f) { f.classList.remove('is-error'); });
+    });
+
+    form.querySelectorAll('input, textarea').forEach(function (input) {
+      input.addEventListener('input', function () {
+        var field = input.closest('.field');
+        if (field) field.classList.remove('is-error');
+      });
+    });
+
+    var message = form.querySelector('#message');
+    if (message) {
+      message.addEventListener('input', function () {
+        message.style.height = 'auto';
+        message.style.height = Math.min(message.scrollHeight, 160) + 'px';
+      });
+    }
+  }
+
+  /* ── anchor scrolling that accounts for the fixed header ── */
+  document.querySelectorAll('a[href^="#"]').forEach(function (link) {
+    link.addEventListener('click', function (e) {
+      var id = link.getAttribute('href').slice(1);
+      var target = document.getElementById(id);
+      if (!target) return;
+      e.preventDefault();
+      var offset = id === 'home' ? 0 : (nav ? nav.offsetHeight - 1 : 0);
+      var top = target.getBoundingClientRect().top + window.pageYOffset - offset;
+      window.scrollTo({ top: top, behavior: reduce ? 'auto' : 'smooth' });
+      if (history.replaceState) history.replaceState(null, '', '#' + id);
+    });
+  });
+})();
