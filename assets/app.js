@@ -197,6 +197,8 @@
         else { heroToggle.classList.remove('is-playing'); }
         heroToggle.setAttribute('aria-pressed', playing ? 'true' : 'false');
         heroToggle.setAttribute('aria-label', playing ? 'Pause background video' : 'Play background video');
+        var text = heroToggle.querySelector('.hero__toggle-text');
+        if (text) text.textContent = playing ? 'Pause' : 'Play film';
       };
 
       var showPoster = function () {
