@@ -34,8 +34,6 @@ If you want to serve it over a local address instead of a file path, run this in
 - Playfair Display and Inter stand in for the original fonts. Both are open licence, loaded from the folder so nothing is fetched from the internet.
 - The contact form has no backend. It checks the fields and then says so. Point it at a real endpoint when there is one.
 - The four "Why Novaire" items show a short description on hover. Those lines are written copy, not from the reference.
-- The hero background clip is a free stock video from Pexels ("Night construction site with busy highway", video 35039490, https://www.pexels.com/video/night-construction-site-with-busy-highway-35039490/), used under the Pexels licence: free for commercial use, no attribution required. It is stored in the repo at `assets/video/novaire-hero.mp4` (H.264 Main profile, yuv420p, 1280x720, no audio track, 11.7s loop played at 1.6x, 1.6 MB, faststart) with `assets/img/hero-poster.jpg` as its poster frame, taken from the clip itself. Replace both files to change the hero footage.
-
-Playback: the clip autoplays muted and inline. If a device refuses autoplay (iPhone Low Power Mode, some in-app browsers, data saver), the poster frame stays on screen and the video starts on the first tap, scroll or key press; a small play/pause button sits at the bottom right of the hero so it can always be started by hand. With reduced motion the clip is never loaded and the still image is used.
+- The hero background is the dusk building render `assets/img/hero.jpg`, given a slow Ken Burns drift in CSS (24s, scale 1.06 to 1.14 with a small pan, alternating so the loop has no seam). The pause button at the bottom right of the hero stops and starts that drift. With reduced motion the drift never runs and the button is not shown.
 
 © 2026 NOVAIRE
