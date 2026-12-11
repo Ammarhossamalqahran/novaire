@@ -167,129 +167,29 @@
     }
   }
 
-  /* ── hero background video: fade in when it actually plays, fall back to the still ── */
-  var heroVideo = document.getElementById('heroVideo');
-  var heroToggle = document.getElementById('heroVideoToggle');
-  if (heroVideo) {
-    var heroMedia = heroVideo.parentElement;
-    var heroRevealed = false;
-    var heroGesturesOn = false;
-    var dropVideo = function () {
-      if (heroMedia) heroMedia.classList.remove('has-video');
-      if (heroToggle && heroToggle.parentNode) heroToggle.parentNode.removeChild(heroToggle);
-      heroToggle = null;
-      if (heroVideo.parentNode) heroVideo.parentNode.removeChild(heroVideo);
+  /* ── hero background motion: a slow drift on the still, with a pause control ── */
+  var heroStill = document.getElementById('heroStill');
+  var heroToggle = document.getElementById('heroToggle');
+  if (heroStill && heroToggle) {
+    var setMotion = function (running) {
+      if (running) { heroStill.classList.remove('is-paused'); heroToggle.classList.add('is-playing'); }
+      else { heroStill.classList.add('is-paused'); heroToggle.classList.remove('is-playing'); }
+      heroToggle.setAttribute('aria-pressed', running ? 'true' : 'false');
+      heroToggle.setAttribute('aria-label', running ? 'Pause background motion' : 'Play background motion');
+      var text = heroToggle.querySelector('.hero__toggle-text');
+      if (text) text.textContent = running ? 'Pause' : 'Play';
     };
     if (reduce) {
-      dropVideo();
+      heroStill.classList.add('is-paused');
+      if (heroToggle.parentNode) heroToggle.parentNode.removeChild(heroToggle);
     } else {
-      /* Phones refuse to autoplay a video the page keeps invisible, and they
-         refuse outright in Low Power Mode or inside some in-app browsers, so:
-         show the poster frame first, then ask for playback, then fall back to
-         the first touch/scroll and to a visible play/pause control. */
-      heroVideo.muted = true;
-      heroVideo.defaultMuted = true;
-      heroVideo.volume = 0;
-
-      var setToggle = function (playing) {
-        if (!heroToggle) return;
-        if (playing) { heroToggle.classList.add('is-playing'); }
-        else { heroToggle.classList.remove('is-playing'); }
-        heroToggle.setAttribute('aria-pressed', playing ? 'true' : 'false');
-        heroToggle.setAttribute('aria-label', playing ? 'Pause background video' : 'Play background video');
-        var text = heroToggle.querySelector('.hero__toggle-text');
-        if (text) text.textContent = playing ? 'Pause' : 'Play film';
-      };
-
-      var showPoster = function () {
-        if (!heroVideo.parentNode) return;
-        heroVideo.classList.add('is-visible');
-        if (heroMedia) heroMedia.classList.add('has-video');
-        if (heroToggle) heroToggle.hidden = false;
-      };
-
-      var stopGestures = function () {
-        if (!heroGesturesOn) return;
-        heroGesturesOn = false;
-        ['pointerdown', 'touchstart', 'mousedown', 'keydown', 'wheel', 'scroll'].forEach(function (type) {
-          document.removeEventListener(type, onGesture, true);
-        });
-      };
-
-      var revealVideo = function () {
-        if (!heroVideo.parentNode) return;
-        showPoster();
-        heroVideo.classList.add('is-playing');
-        setToggle(!heroVideo.paused);
-        if (heroRevealed) return;
-        heroRevealed = true;
-        stopGestures();
-      };
-
-      var tryPlay = function () {
-        var attempt;
-        try { attempt = heroVideo.play(); } catch (err) { attempt = null; }
-        if (attempt && typeof attempt.catch === 'function') {
-          attempt.catch(function () {
-            /* autoplay refused: the poster frame stays, the control starts it */
-            if (heroToggle) heroToggle.classList.add('is-nudge');
-            setToggle(false);
-          });
-        }
-      };
-
-      var onGesture = function (ev) {
-        if (heroToggle && ev && ev.target && heroToggle.contains(ev.target)) return;
-        if (!heroVideo.parentNode) { stopGestures(); return; }
-        if (!heroVideo.paused) { stopGestures(); return; }
-        tryPlay();
-      };
-
-      var startGestures = function () {
-        if (heroGesturesOn) return;
-        heroGesturesOn = true;
-        ['pointerdown', 'touchstart', 'mousedown', 'keydown', 'wheel', 'scroll'].forEach(function (type) {
-          document.addEventListener(type, onGesture, { passive: true, capture: true });
-        });
-      };
-
-      heroVideo.addEventListener('playing', revealVideo);
-      heroVideo.addEventListener('play', function () { setToggle(true); });
-      heroVideo.addEventListener('pause', function () { setToggle(false); });
-      heroVideo.addEventListener('loadedmetadata', showPoster);
-      heroVideo.addEventListener('loadeddata', function () {
-        showPoster();
-        if (!heroVideo.paused && heroVideo.currentTime > 0.05) revealVideo();
+      heroToggle.hidden = false;
+      setMotion(true);
+      heroToggle.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        setMotion(heroStill.classList.contains('is-paused'));
       });
-      heroVideo.addEventListener('error', dropVideo);
-
-      if (heroToggle) {
-        heroToggle.addEventListener('click', function (ev) {
-          ev.preventDefault();
-          ev.stopPropagation();
-          heroToggle.classList.remove('is-nudge');
-          if (heroVideo.paused) { tryPlay(); }
-          else { heroVideo.pause(); }
-        });
-      }
-
-      /* the poster is a frame of the clip, so a still hero still matches */
-      var posterProbe = new Image();
-      posterProbe.onload = showPoster;
-      posterProbe.onerror = showPoster;
-      posterProbe.src = heroVideo.getAttribute('poster') || '';
-      setTimeout(showPoster, 400);
-
-      startGestures();
-      tryPlay();
-
-      /* some browsers autoplay without ever firing 'playing': poll the clock */
-      var heroTries = 0;
-      var heroPoll = setInterval(function () {
-        heroTries += 1;
-        if (heroRevealed || heroTries > 40 || !heroVideo.parentNode) { clearInterval(heroPoll); return; }
-        if (!heroVideo.paused && heroVideo.currentTime > 0.05) { revealVideo(); clearInterval(heroPoll); }
-      }, 150);
     }
   }
 
