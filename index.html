@@ -46,12 +46,19 @@
   <section class="hero" id="home">
     <div class="hero__media" data-parallax="0.18">
       <img src="assets/img/hero.jpg" alt="NOVAIRE residential building at dusk, concrete and glass facades with warm interior light" />
-      <video class="hero__video" id="heroVideo" autoplay muted loop playsinline preload="auto"
+      <video class="hero__video" id="heroVideo" autoplay muted loop playsinline webkit-playsinline preload="auto"
              poster="assets/img/hero-poster.jpg" aria-hidden="true" tabindex="-1" disablepictureinpicture>
         <source src="assets/video/novaire-hero.mp4" type="video/mp4" />
       </video>
     </div>
     <div class="hero__scrim"></div>
+
+    <button class="hero__toggle" id="heroVideoToggle" type="button" aria-label="Play background video" aria-pressed="false" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path class="i-play" d="M8 4.6l11.4 7.4L8 19.4z"/>
+        <path class="i-pause" d="M6.4 4.6h4.2v14.8H6.4zM13.4 4.6h4.2v14.8h-4.2z"/>
+      </svg>
+    </button>
 
     <div class="hero__inner">
       <p class="eyebrow eyebrow--gold" data-hero="1">Real Estate Development</p>
