@@ -100,8 +100,8 @@ body.menu-open{overflow:hidden}
 @keyframes tapnudge{0%,100%{box-shadow:0 0 0 0 rgba(179,154,98,0)}55%{box-shadow:0 0 0 9px rgba(179,154,98,.16)}}
 @keyframes drift{from{transform:scale(1.02)}to{transform:scale(1.1)}}
 .hero__scrim{position:absolute;inset:0;z-index:-1;background:
-  linear-gradient(90deg,rgba(9,10,7,.9) 0%,rgba(9,10,7,.66) 45%,rgba(9,10,7,.44) 100%),
-  linear-gradient(180deg,rgba(9,10,7,.78) 0%,rgba(9,10,7,.36) 30%,rgba(9,10,7,.66) 100%)}
+  linear-gradient(90deg,rgba(9,10,7,.84) 0%,rgba(9,10,7,.52) 45%,rgba(9,10,7,.28) 100%),
+  linear-gradient(180deg,rgba(9,10,7,.7) 0%,rgba(9,10,7,.24) 30%,rgba(9,10,7,.56) 100%)}
 .hero__inner{width:100%;max-width:var(--maxw);margin:0 auto;padding:clamp(120px,16vh,180px) var(--pad) clamp(140px,18vh,200px)}
 .hero__word{font-family:var(--serif);font-weight:400;font-size:clamp(58px,12.6vw,196px);line-height:.9;letter-spacing:.035em;color:#f7f5ec;margin:14px 0 0 -.06em;text-transform:uppercase}
 .hero__tagline{margin-top:clamp(16px,2.2vw,26px);font-size:clamp(10px,1.05vw,13px);letter-spacing:.36em;text-transform:uppercase;color:rgba(247,245,236,.9)}
